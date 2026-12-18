@@ -1,13 +1,19 @@
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.List;
 
 public class CheckedInGuestsBilling extends JFrame {
 
+    private JPanel guestListContainer;
+    private final Runnable dataListener = this::refreshBillingList;
+
     public CheckedInGuestsBilling() {
         setTitle("Checked-In Guests & Billing");
-        setSize(860, 290);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(860, 330);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null); // Center on screen
 
         Color headerBlue = new Color(20, 70, 180);
@@ -29,7 +35,7 @@ public class CheckedInGuestsBilling extends JFrame {
 
         mainPanel.add(headerPanel, BorderLayout.NORTH);
 
-        // 2. Center Body Area (Left Star | Middle Card | Right Button)
+        // 2. Center Body Area (Left Star | Middle Card | Right Buttons)
         JPanel bodyPanel = new JPanel(new BorderLayout(24, 0));
         bodyPanel.setBackground(Color.WHITE);
         bodyPanel.setBorder(new EmptyBorder(18, 22, 12, 18));
@@ -57,44 +63,30 @@ public class CheckedInGuestsBilling extends JFrame {
         bodyPanel.add(leftPanel, BorderLayout.WEST);
 
         // --- Center Section: Guest List Card ---
-        JPanel cardPanel = new JPanel();
-        cardPanel.setLayout(new BoxLayout(cardPanel, BoxLayout.Y_AXIS));
+        JPanel cardPanel = new JPanel(new BorderLayout(0, 12));
         cardPanel.setBackground(Color.WHITE);
         cardPanel.setBorder(new CompoundBorder(
                 new LineBorder(borderGray, 1, true),
-                new EmptyBorder(18, 22, 18, 22)
+                new EmptyBorder(16, 22, 16, 22)
         ));
 
         JLabel cardTitle = new JLabel("Current Guests & Folios");
         cardTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
         cardTitle.setForeground(new Color(30, 30, 30));
+        cardPanel.add(cardTitle, BorderLayout.NORTH);
 
-        Font itemFont = new Font("SansSerif", Font.PLAIN, 14);
-        Color itemColor = new Color(65, 70, 78);
+        guestListContainer = new JPanel();
+        guestListContainer.setLayout(new BoxLayout(guestListContainer, BoxLayout.Y_AXIS));
+        guestListContainer.setBackground(Color.WHITE);
 
-        JLabel guest1 = new JLabel("1. Vikram Mehta \u2014 Deluxe Suite (RM-305, 3 Nights)");
-        guest1.setFont(itemFont);
-        guest1.setForeground(itemColor);
-
-        JLabel guest2 = new JLabel("2. Neha Kapoor \u2014 Executive Room (RM-208, 2 Nights)");
-        guest2.setFont(itemFont);
-        guest2.setForeground(itemColor);
-
-        JLabel guest3 = new JLabel("3. Kabir Sen \u2014 Family Suite (Bill: \u20B9 12,600)");
-        guest3.setFont(itemFont);
-        guest3.setForeground(itemColor);
-
-        cardPanel.add(cardTitle);
-        cardPanel.add(Box.createVerticalStrut(16));
-        cardPanel.add(guest1);
-        cardPanel.add(Box.createVerticalStrut(12));
-        cardPanel.add(guest2);
-        cardPanel.add(Box.createVerticalStrut(12));
-        cardPanel.add(guest3);
+        JScrollPane scrollPane = new JScrollPane(guestListContainer);
+        scrollPane.setBorder(null);
+        scrollPane.getViewport().setBackground(Color.WHITE);
+        cardPanel.add(scrollPane, BorderLayout.CENTER);
 
         bodyPanel.add(cardPanel, BorderLayout.CENTER);
 
-        // --- Right Section: View Report Button ---
+        // --- Right Section: Action Buttons ---
         JPanel rightPanel = new JPanel();
         rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
         rightPanel.setBackground(Color.WHITE);
@@ -107,26 +99,173 @@ public class CheckedInGuestsBilling extends JFrame {
         reportButton.setFocusPainted(false);
         reportButton.setBorderPainted(false);
         reportButton.setOpaque(true);
-        reportButton.setPreferredSize(new Dimension(145, 42));
-        reportButton.setMaximumSize(new Dimension(145, 42));
+        reportButton.setPreferredSize(new Dimension(150, 42));
+        reportButton.setMaximumSize(new Dimension(150, 42));
         reportButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        reportButton.addActionListener(e -> showBillingReport());
 
-        // Simple action when clicked
-        reportButton.addActionListener(e -> JOptionPane.showMessageDialog(
-                this,
-                "Active Guests: 3\nPending Folio Highlight: Kabir Sen (\u20B9 12,600)",
-                "Guest Billing Report",
-                JOptionPane.INFORMATION_MESSAGE
-        ));
+        JButton checkOutButton = new JButton("Check-Out Guest");
+        checkOutButton.setBackground(new Color(0, 140, 110));
+        checkOutButton.setForeground(Color.WHITE);
+        checkOutButton.setFont(new Font("SansSerif", Font.BOLD, 13));
+        checkOutButton.setFocusPainted(false);
+        checkOutButton.setBorderPainted(false);
+        checkOutButton.setOpaque(true);
+        checkOutButton.setPreferredSize(new Dimension(150, 38));
+        checkOutButton.setMaximumSize(new Dimension(150, 38));
+        checkOutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        checkOutButton.addActionListener(e -> handleCheckOut());
+
+        JButton newBookingButton = new JButton("New Booking");
+        newBookingButton.setBackground(new Color(235, 240, 250));
+        newBookingButton.setForeground(headerBlue);
+        newBookingButton.setFont(new Font("SansSerif", Font.BOLD, 12));
+        newBookingButton.setFocusPainted(false);
+        newBookingButton.setPreferredSize(new Dimension(150, 34));
+        newBookingButton.setMaximumSize(new Dimension(150, 34));
+        newBookingButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        newBookingButton.addActionListener(e -> HotelNavigator.openStaySchedule());
 
         rightPanel.add(Box.createVerticalGlue());
         rightPanel.add(reportButton);
+        rightPanel.add(Box.createVerticalStrut(10));
+        rightPanel.add(checkOutButton);
+        rightPanel.add(Box.createVerticalStrut(10));
+        rightPanel.add(newBookingButton);
         rightPanel.add(Box.createVerticalGlue());
 
         bodyPanel.add(rightPanel, BorderLayout.EAST);
 
         mainPanel.add(bodyPanel, BorderLayout.CENTER);
         add(mainPanel);
+
+        HotelData.addListener(dataListener);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                HotelData.removeListener(dataListener);
+            }
+        });
+
+        refreshBillingList();
+        setVisible(true);
+    }
+
+    public void refreshBillingList() {
+        guestListContainer.removeAll();
+        List<HotelData.Booking> active = HotelData.getActiveBookings();
+
+        Font itemFont = new Font("SansSerif", Font.PLAIN, 14);
+        Color itemColor = new Color(65, 70, 78);
+
+        if (active.isEmpty()) {
+            JLabel emptyLabel = new JLabel("No guests are currently checked in.");
+            emptyLabel.setFont(itemFont);
+            emptyLabel.setForeground(itemColor);
+            guestListContainer.add(emptyLabel);
+        } else {
+            for (int i = 0; i < active.size(); i++) {
+                HotelData.Booking b = active.get(i);
+                String text = (i + 1) + ". " + b.getGuestName()
+                        + " \u2014 " + b.getRoomType()
+                        + " (" + b.getRoomNo() + ", " + b.getNights()
+                        + (b.getNights() == 1 ? " Night" : " Nights")
+                        + " | Bill: \u20B9 " + HotelData.formatRupees(b.getTotalBill()) + ")";
+                JLabel item = new JLabel(text);
+                item.setFont(itemFont);
+                item.setForeground(itemColor);
+                guestListContainer.add(item);
+                if (i < active.size() - 1) {
+                    guestListContainer.add(Box.createVerticalStrut(10));
+                }
+            }
+        }
+
+        guestListContainer.revalidate();
+        guestListContainer.repaint();
+    }
+
+    private void showBillingReport() {
+        List<HotelData.Booking> active = HotelData.getActiveBookings();
+        if (active.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Active Guests: 0\nTotal Check-Outs Completed: " + HotelData.getCheckOutsCount(),
+                    "Guest Billing Report",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        double totalAmount = 0;
+        HotelData.Booking highest = active.get(0);
+        StringBuilder details = new StringBuilder();
+        for (HotelData.Booking b : active) {
+            totalAmount += b.getTotalBill();
+            if (b.getTotalBill() > highest.getTotalBill()) {
+                highest = b;
+            }
+            details.append("\u2022 ").append(b.getGuestName())
+                    .append(" (").append(b.getRoomNo()).append("): \u20B9 ")
+                    .append(HotelData.formatRupees(b.getTotalBill())).append("\n");
+        }
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Active Guests: " + active.size() + "\n"
+                        + "Completed Check-Outs: " + HotelData.getCheckOutsCount() + "\n\n"
+                        + details
+                        + "\nTotal Active Billing: \u20B9 " + HotelData.formatRupees(totalAmount) + "\n"
+                        + "Pending Folio Highlight: " + highest.getGuestName()
+                        + " (\u20B9 " + HotelData.formatRupees(highest.getTotalBill()) + ")",
+                "Guest Billing Report",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+    }
+
+    private void handleCheckOut() {
+        List<HotelData.Booking> active = HotelData.getActiveBookings();
+        if (active.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No active checked-in guests to check out.",
+                    "Check-Out", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String[] choices = new String[active.size()];
+        for (int i = 0; i < active.size(); i++) {
+            HotelData.Booking b = active.get(i);
+            choices[i] = b.getGuestName() + " \u2014 " + b.getRoomNo()
+                    + " (\u20B9 " + HotelData.formatRupees(b.getTotalBill()) + ")";
+        }
+
+        String selected = (String) JOptionPane.showInputDialog(
+                this,
+                "Select guest to settle folio and check out:",
+                "Guest Check-Out",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                choices,
+                choices[0]
+        );
+
+        if (selected == null) {
+            return;
+        }
+
+        for (int i = 0; i < choices.length; i++) {
+            if (choices[i].equals(selected)) {
+                HotelData.Booking target = active.get(i);
+                HotelData.checkOutBooking(target.getGuestName(), target.getRoomNo());
+                JOptionPane.showMessageDialog(
+                        this,
+                        target.getGuestName() + " checked out of " + target.getRoomNo()
+                                + ".\nFolio Settled: \u20B9 " + HotelData.formatRupees(target.getTotalBill()),
+                        "Check-Out Completed",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                break;
+            }
+        }
     }
 
     // Simple custom panel that draws the orange 5-point star
@@ -183,6 +322,6 @@ public class CheckedInGuestsBilling extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new CheckedInGuestsBilling().setVisible(true));
+        SwingUtilities.invokeLater(CheckedInGuestsBilling::new);
     }
 }

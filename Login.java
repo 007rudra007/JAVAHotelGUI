@@ -1,7 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 
-
 public class Login extends JFrame {
 
     JTextField username;
@@ -77,15 +76,16 @@ public class Login extends JFrame {
         clearButton.setBounds(280, 215, 320, 40);
         add(clearButton);
 
+        getRootPane().setDefaultButton(loginButton);
+
         loginButton.addActionListener(e -> {
 
-            String user = username.getText();
+            String user = username.getText().trim();
             String pass = new String(password.getPassword());
 
-            if (user.equals("reception") &&
-                    pass.equals("admin")) {
+            if (user.equals("reception") && pass.equals("admin")) {
 
-                new HOTEL_MANAGEMENT_DASHBOARD();
+                HotelNavigator.openDashboard();
                 dispose();
 
             } else {
@@ -99,12 +99,13 @@ public class Login extends JFrame {
         clearButton.addActionListener(e -> {
             username.setText("");
             password.setText("");
+            username.requestFocusInWindow();
         });
 
         setVisible(true);
     }
 
     public static void main(String[] args) {
-        new Login();
+        SwingUtilities.invokeLater(Login::new);
     }
 }
